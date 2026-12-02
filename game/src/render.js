@@ -140,7 +140,7 @@ export function createRenderer(canvas) {
     // ~50% tertutup flipper. Posisi baru (1080, dangerY+52) bebas flipper
     // (blade flipper kanan berakhir ~x847; teks mulai ~x888).
     textOutlined('NEAR MISS +300/+500/+1000', 1080, ARENA.dangerY + 52, 15, PALETTE.danger, 'right');
-    box(640 - 42, ARENA.drainY + 2, 84, 26, 'rgba(16,23,54,0.88)');
+    box(640 - 42, ARENA.drainY + 2, 84, 26, 'rgba(16,23,54,1)'); // FIX-title6: pil SOLID (dulu 0.88) — bola merah di belakang pil menembus 12% dan kontras 'DRAIN' jatuh ke 4,02:1 (< 4,5 syarat teks 15px); solid = 4,96:1.
     text('DRAIN', 640, ARENA.drainY + 22, 15, PALETTE.danger, 'center');
     void game;
   }
@@ -293,7 +293,12 @@ export function createRenderer(canvas) {
     if (!victory) text(s.deathReason || '', cx, y + 92, 22, PALETTE.text, 'center');
     else text('THE GREAT WAVE IS BROKEN · 10 WAVES CLEARED', cx, y + 92, 22, PALETTE.text, 'center');
     // Bola besar di panel tally (hero >=150px skala juri).
-    drawBall(ctx, x + 92, y + 190, 44, game.time, false);
+    // FIX-title6: y+190 -> y+230 — ikon lama (pusat 266, puncak ~176) menabrak
+    // baris header 'FINAL SCORE — BREAKDOWN' (baseline 206, glif s.d. ~211):
+    // 55px piksel aura di bbox header (diukur skala juri). Posisi baru
+    // (pusat 306, puncak ~216) bersih 5px dari header, tetap di atas divider
+    // (438) dan tidak menyentuh kolom label (x>=630).
+    drawBall(ctx, x + 92, y + 230, 44, game.time, false);
     // Rincian skor (2 kolom). Font 22px (FIX-visual item 8): 12 baris tally
     // di 18px cuma ~10px di skala juri; 22px render = 13,2px juri. Offset
     // nilai 210 -> 270: label terpanjang kolom 1 ('Bombers smashed') berakhir
@@ -393,22 +398,106 @@ export function createRenderer(canvas) {
     layout.upgradePanel = { x, y, w, h };
   }
 
-  function drawTitle(game) {
+  function drawTitle(game, rt, staging) {
     const layout = game.layout;
-    text('PINBALL STORM', 640, 250, 84, PALETTE.sunGold, 'center');
-    text('THE BALL IS THE WEAPON', 640, 310, 44, PALETTE.vermilion, 'center');
-    // Panel gelap di belakang subjudul: teks krem tidak terbaca di atas washi krem.
-    box(230, 330, 820, 78, 'rgba(16,23,54,0.88)');
-    text('10 WAVES · 8 FOES · 5 BOSSES · 16 UPGRADES · NEAR-MISS x3 · CHAIN x7', 640, 362, 22, PALETTE.text, 'center');
-    text('SMASH FOES WITH THE BALL — CLEAR WAVE 10 TO BREAK THE GREAT WAVE', 640, 392, 20, PALETTE.muted, 'center');
-    // Pilih difficulty.
-    box(340, 420, 600, 110, 'rgba(16,23,54,0.88)', PALETTE.panelEdge, 3);
-    text('CHOOSE DIFFICULTY — 1 CALM · 2 NORMAL · 3 STORM', 640, 458, 20, PALETTE.text, 'center');
-    text('DIFFICULTY: ' + game.state.difficulty + '  ·  ENDLESS AFTER CAMPAIGN', 640, 492, 20, PALETTE.sunGold, 'center');
-    layout.titlePanel = { x: 340, y: 420, w: 600, h: 110 };
-    box(250, 556, 780, 40, 'rgba(16,23,54,0.88)');
-    text('PRESS SPACE OR CLICK TO START  ·  ← → FLIPPERS  ·  R RESTART', 640, 584, 20, PALETTE.sunGold, 'center');
-    layout.headline = { x: 140, y: 190, w: 1000, h: 130 };
+    // --- Panel band headline (R1/R2/R3): gradient indigo->panel alpha 0.95
+    // (PALETTE indigo #1B2A6B -> panel #101736), border emas panelEdge
+    // #F2B705, ornamen sudut + shimmer berjalan + glow pulse (rt).
+    // Hierarki ukuran bersih: headline 84px > tagline 44px > info 20px.
+    // Semua warna teks dari PALETTE; headline + tagline pakai textOutlined
+    // (outline hitam #141414) di atas panel solid -> kontras terjamin.
+    function titleBand(x, y, w, h, borderW, phase) {
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, 'rgba(27,42,107,0.95)');
+      g.addColorStop(1, 'rgba(16,23,54,0.95)');
+      ctx.save();
+      ctx.shadowColor = PALETTE.sunGold;
+      ctx.shadowBlur = 10 + 8 * Math.sin(rt * 1.8 + phase);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(rt * 2.2 + phase);
+      ctx.strokeStyle = PALETTE.panelEdge;
+      ctx.lineWidth = borderW;
+      ctx.strokeRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+      // Ornamen sudut: kait emas (sunGold) di 4 sudut panel.
+      ctx.strokeStyle = PALETTE.sunGold;
+      ctx.lineWidth = 4;
+      const c = 18;
+      ctx.beginPath();
+      ctx.moveTo(x + c, y); ctx.lineTo(x, y); ctx.lineTo(x, y + c);
+      ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
+      ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c);
+      ctx.moveTo(x + w - c, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - c);
+      ctx.stroke();
+    }
+    // Headline band + shimmer berjalan di tepi atas (ballCore #FFE9A8).
+    titleBand(120, 56, 1040, 200, 3, 0);
+    const segW = 130;
+    let segX = 120 + ((rt * 90) % 1040);
+    ctx.fillStyle = PALETTE.ballCore;
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(segX, 53, Math.min(segW, 1160 - segX), 6);
+    if (segX + segW > 1160) ctx.fillRect(120, 53, segX + segW - 1160, 6);
+    ctx.globalAlpha = 1;
+    textOutlined('PINBALL STORM', 640, 158, 84, PALETTE.sunGold, 'center');
+    textOutlined('THE BALL IS THE WEAPON', 640, 222, 44, PALETTE.vermilion, 'center');
+    layout.headline = { x: 120, y: 56, w: 1040, h: 200 };
+    // Info band (2 baris, SAMA-SAMA 20px — satu level, satu ukuran).
+    titleBand(230, 272, 820, 72, 2, 1.1);
+    text('10 WAVES · 8 FOES · 5 BOSSES · 16 UPGRADES · NEAR-MISS x3 · CHAIN x7', 640, 302, 20, PALETTE.text, 'center');
+    text('SMASH FOES WITH THE BALL — CLEAR WAVE 10 TO BREAK THE GREAT WAVE', 640, 330, 20, PALETTE.muted, 'center');
+    // Difficulty band (2 baris, SAMA-SAMA 20px).
+    titleBand(340, 360, 600, 92, 3, 2.2);
+    text('CHOOSE DIFFICULTY — 1 CALM · 2 NORMAL · 3 STORM', 640, 394, 20, PALETTE.text, 'center');
+    text('DIFFICULTY: ' + game.state.difficulty + '  ·  ENDLESS AFTER CAMPAIGN', 640, 426, 20, PALETTE.sunGold, 'center');
+    layout.titlePanel = { x: 340, y: 360, w: 600, h: 92 };
+    // Start band.
+    titleBand(250, 468, 780, 40, 2, 3.3);
+    text('PRESS SPACE OR CLICK TO START  ·  ← → FLIPPERS  ·  R RESTART', 640, 496, 20, PALETTE.sunGold, 'center');
+    layout.startPrompt = { x: 250, y: 468, w: 780, h: 40 };
+    // Layout bola = posisi STAGING (bukan posisi beku game) supaya probe
+    // cocok dengan piksel yang terlihat di title.
+    const bp = camPoint(game, staging.ball.x, staging.ball.y);
+    const zoom = game.camera.zoom;
+    const coreR = staging.ball.r * BALL_DRAW_SCALE * BALL_CORE_FRACTION * zoom;
+    const brightR = staging.ball.r * BALL_DRAW_SCALE * BALL_CORE_BRIGHT_FRACTION * zoom;
+    const spriteR = staging.ball.r * BALL_DRAW_SCALE * zoom;
+    layout.ballBox = { x: Math.round(bp.x - coreR), y: Math.round(bp.y - coreR), w: Math.round(coreR * 2), h: Math.round(coreR * 2) };
+    layout.ballCoreBrightBox = { x: Math.round(bp.x - brightR), y: Math.round(bp.y - brightR), w: Math.round(brightR * 2), h: Math.round(brightR * 2) };
+    layout.ballSpriteBox = { x: Math.round(bp.x - spriteR), y: Math.round(bp.y - spriteR), w: Math.round(spriteR * 2), h: Math.round(spriteR * 2) };
+  }
+
+  // Staging attract-mode title screen (render-only; state game TIDAK diubah):
+  // world beku (game.step tidak jalan di title), jadi bola + drone digambar
+  // di posisi staging yang bergerak mengikuti jam render (rt). Bola memantul
+  // di zona bebas y 508..720 (di bawah semua band teks); 6 drone di anchor
+  // sisi/bawah yang tidak bersentuhan dengan band mana pun (margin terburuk
+  // >=4px field, dihitung dari amplitudo drift). Bola TIDAK PERNAH masuk
+  // band teks (T1/T2), label arena disembunyikan di title (T3).
+  const TITLE_DRONE_ANCHORS = [
+    { x: 150, y: 430 }, { x: 1130, y: 430 },
+    { x: 300, y: 610 }, { x: 980, y: 610 },
+    { x: 150, y: 610 }, { x: 1130, y: 610 },
+  ];
+  function titleStaging(game, rt) {
+    const ball = {
+      x: 640 + 80 * Math.sin(rt * 0.5) + 20 * Math.sin(rt * 1.7),
+      y: 614 - 12 * Math.abs(Math.sin(rt * 2.3)),
+      r: 44,
+    };
+    const drones = [];
+    const actives = game.enemies.filter((e) => e.active);
+    for (let i = 0; i < actives.length; i += 1) {
+      const a = TITLE_DRONE_ANCHORS[i % TITLE_DRONE_ANCHORS.length];
+      drones.push({
+        type: actives[i].type,
+        x: a.x + 12 * Math.sin(rt * 0.9 + i * 1.7),
+        y: a.y + 9 * Math.sin(rt * 1.3 + i * 2.3),
+      });
+    }
+    return { ball, drones };
   }
 
   /** Gambar satu frame. `screen` = SCREEN_* ; `best` = skor terbaik. */
@@ -416,6 +505,12 @@ export function createRenderer(canvas) {
     const s = game.state;
     const t = game.time;
     currentScreen = screen;
+    // Title screen: world beku (t=0) -> pakai jam render (rt) + staging
+    // attract-mode supaya judul HIDUP (bola memantul + drone drift + bumper
+    // pulse + shimmer panel). Layar lain tidak tersentuh (rt = t).
+    const isTitle = screen === SCREEN_TITLE;
+    const rt = isTitle ? performance.now() / 1000 : t;
+    const staging = isTitle ? titleStaging(game, rt) : null;
     const cam = game.camera;
     const shake = shakeOffset(game.feel, t);
     const zoom = cam.zoom * (1 + game.feel.zoomPunch * 0.12);
@@ -428,26 +523,34 @@ export function createRenderer(canvas) {
     ctx.translate(FIELD.width / 2 + shake.x, FIELD.height / 2 + shake.y);
     ctx.scale(zoom, zoom);
     ctx.translate(-cam.x, -cam.y);
-    drawBackground(ctx, game.mood, t, s.wave);
-    drawArena(game, t);
-    // Proyektil boss.
-    for (const p of game.projectiles) {
-      if (!p.active) continue;
-      ctx.fillStyle = '#FF2E63';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = PALETTE.black;
-      ctx.stroke();
+    drawBackground(ctx, game.mood, rt, s.wave);
+    drawArena(game, rt);
+    // Proyektil boss (tidak ada di title; di-skip supaya backdrop bersih).
+    if (!isTitle) {
+      for (const p of game.projectiles) {
+        if (!p.active) continue;
+        ctx.fillStyle = '#FF2E63';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PALETTE.black;
+        ctx.stroke();
+      }
     }
-    // Musuh.
+    // Musuh — di title digambar di posisi staging (drift), bukan posisi beku.
+    let droneIdx = 0;
     for (const e of game.enemies) {
-      if (e.active) drawEnemy(ctx, e, t);
+      if (!e.active) continue;
+      if (isTitle) {
+        const d = staging.drones[droneIdx % staging.drones.length];
+        droneIdx += 1;
+        drawEnemy(ctx, { ...e, x: d.x, y: d.y }, rt);
+      } else drawEnemy(ctx, e, t);
     }
     // Boss.
     if (game.boss && game.boss.active) drawBoss(ctx, game.boss, t);
-    // Trail + bola.
+    // Trail + bola — di title bola staging (memantul di zona bebas).
     const ball = game.ball;
     if (ball.active) {
       for (let i = 0; i < ball.trail.length; i += 1) {
@@ -457,11 +560,14 @@ export function createRenderer(canvas) {
         ctx.arc(tp.x, tp.y, ball.r * (0.4 + (i / ball.trail.length) * 0.5), 0, Math.PI * 2);
         ctx.fill();
       }
-      drawBall(ctx, ball.x, ball.y, ball.r, t, s.upgradesOwned.includes('fire'));
+      if (isTitle) drawBall(ctx, staging.ball.x, staging.ball.y, staging.ball.r, rt, false);
+      else drawBall(ctx, ball.x, ball.y, ball.r, t, s.upgradesOwned.includes('fire'));
     }
     // Label arena ('+50' bumper + DRAIN) digambar SETELAH bola supaya tidak
     // ketutup bola/aura (FIX polish celah 3 + 6) — lihat drawArenaLabels.
-    drawArenaLabels(game);
+    // Di title label disembunyikan (T3: DANGER ZONE / NEAR MISS / DRAIN
+    // menabrak kotak info bawah); flipper + garis bahaya tetap terlihat.
+    if (!isTitle) drawArenaLabels(game);
     // Partikel + teks melayang.
     for (const p of game.particles.parts) {
       if (!p.active) continue;
@@ -510,7 +616,7 @@ export function createRenderer(canvas) {
     layout.flipperR = camBox(ARENA.flipperRX - ARENA.flipperLen - 20, ARENA.flipperY - 70, ARENA.flipperRX + 20, ARENA.flipperY + 30);
     layout.drainZone = camBox(ARENA.drainX0, ARENA.dangerY, ARENA.drainX1, ARENA.drainY + 52);
     if (screen === SCREEN_TITLE) {
-      drawTitle(game);
+      drawTitle(game, rt, staging);
       return;
     }
     drawHud(game);

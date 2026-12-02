@@ -10,7 +10,7 @@ import { createEnemy, stepEnemy, damageEnemy, explodeMine, splitEnemy } from './
 import { spawnWave, spawnBoss, bossPhaseOf, bossAttackInterval, waveDef } from './waves.js';
 import { rollUpgrades, applyUpgrade, hasUpgrade, ballDamageToBoss, ballDamageToEnemy, mineRadius, chainMax } from './upgrades.js';
 import { createParticles, spawnBurst, spawnRing, spawnText, updateParticles } from './particles.js';
-import { createFeel, addShake, addHitstop, addFlash, addZoomPunch, triggerSlowMo, stepFeel } from './feel.js';
+import { createFeel, addShake, addHitstop, addFlash, addZoomPunch, triggerSlowMo, stepFeel, isFrozen } from './feel.js';
 
 export const EVENT_HIT = 1;
 export const EVENT_DRAIN = 2;
@@ -320,6 +320,12 @@ export function createWorld(random) {
     world.time += dt;
     state.elapsed += dt;
     stepFeel(feel, dt);
+    // H1 fix: gate world-update SETELAH stepFeel — stepFeel HARUS jalan tiap
+    // fixed step apapun kondisi frozen, supaya hitstop (0,03–0,04 dtk) selalu
+    // turun dan tidak pernah deadlock. Selama hitstop masih > 0, world beku
+    // (tidak ada gerak/score baru), tapi langkah berikutnya hitstop sudah
+    // berkurang dan game lanjut lagi.
+    if (isFrozen(feel)) return events;
     if (state.phase !== 'play') {
       updateParticles(particles, dt);
       return events;

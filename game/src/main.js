@@ -13,7 +13,6 @@ import { buildProbe, extraCanonFor } from './probe.js';
 import { stageShot } from './shots.js';
 import { audio } from './audio.js';
 import { loadManifest } from './sprites.js';
-import { isFrozen } from './feel.js';
 
 const MAX_FRAME = 0.25;
 
@@ -188,7 +187,10 @@ function runGame() {
     game.mood = game.boss && game.boss.active ? 'dusk' : 'day';
     // Musik adaptif: intensitas boss (BPM + layer drum) saat boss aktif.
     audio.setMusicIntensity(game.boss && game.boss.active ? 1 : 0);
-    if (isFrozen(game.feel)) return;
+    // H1 fix: JANGAN early-return saat hitstop di sini — game.step() harus
+    // selalu dipanggil supaya stepFeel() di dalam world.step() jalan tiap
+    // fixed step dan hitstop selalu turun. Gate world-update pindah ke
+    // DALAM world.step(), SETELAH stepFeel().
     const events = game.step(STEP, input.flippers());
     if (events & EVENT_NEAR_MISS) audio.nearMiss();
     if (events & EVENT_BOSS_DOWN) audio.bossDown();
