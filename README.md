@@ -1,8 +1,8 @@
 # PINBALL STORM — The Ball Is The Weapon
 
-[![make.fun](https://img.shields.io/badge/make.fun-bounty-blue)](https://make.fun/bounty/best-arcade-game-20261201-2000?ref=pf7ed7hz)
-[![entry](https://img.shields.io/badge/entry-free-green)](https://make.fun/bounty/best-arcade-game-20261201-2000?ref=pf7ed7hz)
-[![game](https://img.shields.io/badge/game-arcade-orange)](https://make.fun/bounty/best-arcade-game-20261201-2000?ref=pf7ed7hz)
+[![make.fun · best-arcade-game-20261201-2000](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![rank](https://make.fun/badge/best-arcade-game-20261201-2000/loyzstarboy/pinball-storm-entry/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![reward](https://make.fun/badge/best-arcade-game-20261201-2000/loyzstarboy/pinball-storm-entry/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 
 **Twist (one sentence): the ball IS the weapon** — every bounce smashes a foe, every
 near-drain save pays, every mine you detonate chains into the next. Pinball + ukiyo-e:
