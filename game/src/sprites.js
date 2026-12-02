@@ -181,8 +181,9 @@ function drawWaveArcs(ctx, t) {
 // inti 15-60%. BALL_CORE_FRACTION = 0.562 adalah cakram merah-oranye yang
 // dibaca mata sebagai "bola"; 0.525 adalah inti merah terang di dalamnya.
 // Aturan 13 (zoom shot 2.3): inti di skala juri =
-//   2*58*2.0*2.3*0.562*0.6 = 180px (cakram) / 168px (merah terang).
-// Shot 1 zoom 2.2: 172px / 161px. Shot 2 wide zoom 1.4: 109px / 103px.
+//   2*34*2.0*2.3*0.562*0.6 = 105px (cakram) / 99px (merah terang).
+// Shot 1 zoom 2.2: 101px / 94px. Shot 2 wide zoom 1.4: 64px / 60px.
+// (FIX-pass7: radius 58 -> 34; dulu 180px / 168px di zoom 2.3.)
 export const BALL_DRAW_SCALE = 2.0;
 export const BALL_CORE_FRACTION = 0.562;
 export const BALL_CORE_BRIGHT_FRACTION = 0.525;

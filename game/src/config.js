@@ -53,8 +53,10 @@ export const ARENA = {
 };
 
 export const BALL = {
-  radius: 58, // hero BESAR: diameter 116 logis, >=150px di skala juri lewat zoom shot.
-  bigRadius: 70, // Bigger Ball +20%.
+  radius: 34, // FIX-pass7 (user 3 Des 00:47): dulu 58 — visual 232px (18%
+  // lebar field) terlalu besar, di live Wave 2 + BIGGER jadi 280px (~1/4
+  // meja). Sekarang visual 34*2*2.0 = 136px (~11% lebar field).
+  bigRadius: 41, // Bigger Ball +20% (34 -> 41): visual 164px.
   launchX: 640,
   launchY: 240,
   launchSpeed: 420,

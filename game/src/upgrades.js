@@ -2,6 +2,7 @@
 // Roll deterministik per seed; tidak ada upgrade yang diulang dalam satu run
 // (kecuali semua sudah dimiliki — lalu boleh pilih lagi yang stackable).
 import { CANON_UPGRADES } from './state.js';
+import { BALL } from './config.js';
 import { shuffle } from './random.js';
 
 // 3 pilihan acak dari upgrade yang belum dimiliki.
@@ -17,7 +18,7 @@ export function applyUpgrade(state, ball, id) {
   state.upgradesOwned.push(id);
   switch (id) {
     case 'bigger':
-      ball.r = 70; // +20% (58 -> 70)
+      ball.r = BALL.bigRadius; // +20% (34 -> 41); dulu hardcode 70
       return 'BALL +20% BIGGER';
     case 'heavy':
       return 'BOSS DMG 50 -> 75';

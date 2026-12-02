@@ -3,7 +3,7 @@
 // game over, victory. ?shot=1..4 men-stage scene dari kode live yang sama,
 // menggambar dua kali, lalu set window.__shotReady untuk screenshot.
 // Probe hook (aturan 2): window.__probe = buildProbe(...) di SETIAP frame.
-import { BEST_KEY, STEP } from './config.js';
+import { BEST_KEY, FIELD, STEP } from './config.js';
 import { CANON, ledgerOk } from './state.js';
 import { createRandom } from './random.js';
 import { createWorld, EVENT_OVER, EVENT_WIN, EVENT_WAVE_CLEAR, EVENT_BOSS_DOWN, EVENT_NEAR_MISS } from './world.js';
@@ -177,12 +177,18 @@ function runGame() {
   }
 
   function step() {
-    // Kamera live: ikuti bola, zoom 1.15.
+    // H2 fix pass #7: KUNCI KAMERA selama live play — cam TETAP (640,360),
+    // zoom TETAP 1.0. Dulu kamera ngikutin bola (lerp + zoom 1.15) sementara
+    // drawBackground() digambar DI DALAM transform kamera, jadi background +
+    // arena ikut geser 1:1 sama kamera — live play kelihatan beda dari staged
+    // shot (?shot=, kamera tengah zoom 1.0). Sekarang background + arena
+    // DIEM, cuma bola/musuh yang gerak. Shake (shakeOffset) tetap jalan —
+    // juice sesaat, kembali ke 0 lewat stepFeel() di world.step().
     const cam = game.camera;
-    const targetZoom = 1.15;
-    cam.zoom += (targetZoom - cam.zoom) * 0.06;
-    cam.x += (game.ball.x - cam.x) * 0.08;
-    cam.y += (game.ball.y - 40 - cam.y) * 0.08;
+    cam.x = FIELD.width / 2;
+    cam.y = FIELD.height / 2;
+    cam.zoom = 1;
+    cam.targetZoom = 1;
     // Mood: dusk saat boss aktif, night saat kalah/menang.
     game.mood = game.boss && game.boss.active ? 'dusk' : 'day';
     // Musik adaptif: intensitas boss (BPM + layer drum) saat boss aktif.

@@ -2,7 +2,7 @@
 // diskalakan ke jendela; kamera zoom per-shot membuat bola (hero) >=150px di
 // skala juri 768x480. HUD + panel digambar di screen space (tidak ikut zoom).
 // Layout box tiap panel/HUD dicatat ke game.layout untuk probe (aturan 2).
-import { ARENA, FIELD, FONT } from './config.js';
+import { ARENA, BALL, FIELD, FONT } from './config.js';
 import { PALETTE, ACT_ROMAN, actOfWave } from './palette.js';
 import { LEDGER, LEDGER_FINAL, CANON } from './state.js';
 import { drawBackground, drawBall, drawEnemy, drawBoss, drawFramedBossPortrait, drawBumper, drawFlipperImage, BALL_DRAW_SCALE, BALL_CORE_FRACTION, BALL_CORE_BRIGHT_FRACTION } from './sprites.js';
@@ -141,6 +141,17 @@ export function createRenderer(canvas) {
     // (blade flipper kanan berakhir ~x847; teks mulai ~x888).
     textOutlined('NEAR MISS +300/+500/+1000', 1080, ARENA.dangerY + 52, 15, PALETTE.danger, 'right');
     box(640 - 42, ARENA.drainY + 2, 84, 26, 'rgba(16,23,54,1)'); // FIX-title6: pil SOLID (dulu 0.88) — bola merah di belakang pil menembus 12% dan kontras 'DRAIN' jatuh ke 4,02:1 (< 4,5 syarat teks 15px); solid = 4,96:1.
+    text('DRAIN', 640, ARENA.drainY + 22, 15, PALETTE.danger, 'center');
+    void game;
+  }
+
+  // Label DRAIN SAJA, untuk title screen (T2 fix pass #7): drawArenaLabels()
+  // disembunyikan di title (T3), jadi kotak DRAIN hitam di bawah tengah
+  // kelihatan kosong. Di title, pil + label DRAIN yang SAMA PERSIS dengan
+  // gameplay digambar di atas kotaknya — geometri/warna/kontras identik
+  // (pil solid, kontras 4,96:1), jadi kotaknya berisi, bukan hitam kosong.
+  function drawDrainLabel(game) {
+    box(640 - 42, ARENA.drainY + 2, 84, 26, 'rgba(16,23,54,1)');
     text('DRAIN', 640, ARENA.drainY + 22, 15, PALETTE.danger, 'center');
     void game;
   }
@@ -455,7 +466,9 @@ export function createRenderer(canvas) {
     layout.titlePanel = { x: 340, y: 360, w: 600, h: 92 };
     // Start band.
     titleBand(250, 468, 780, 40, 2, 3.3);
-    text('PRESS SPACE OR CLICK TO START  ·  ← → FLIPPERS  ·  R RESTART', 640, 496, 20, PALETTE.sunGold, 'center');
+    // T1 fix pass #7: '← →' diganti kata 'LEFT RIGHT' — glyph panah hampir
+    // tidak terbaca di skala juri 768px; kata terbaca jelas di 20px sunGold.
+    text('PRESS SPACE OR CLICK TO START  ·  LEFT RIGHT FLIPPERS  ·  R RESTART', 640, 496, 20, PALETTE.sunGold, 'center');
     layout.startPrompt = { x: 250, y: 468, w: 780, h: 40 };
     // Layout bola = posisi STAGING (bukan posisi beku game) supaya probe
     // cocok dengan piksel yang terlihat di title.
@@ -485,7 +498,8 @@ export function createRenderer(canvas) {
     const ball = {
       x: 640 + 80 * Math.sin(rt * 0.5) + 20 * Math.sin(rt * 1.7),
       y: 614 - 12 * Math.abs(Math.sin(rt * 2.3)),
-      r: 44,
+      r: BALL.radius, // FIX-pass7: dulu hardcode 44 (visual 176px) — samakan
+      // dengan bola live (34, visual 136px) supaya judul konsisten.
     };
     const drones = [];
     const actives = game.enemies.filter((e) => e.active);
@@ -567,7 +581,10 @@ export function createRenderer(canvas) {
     // ketutup bola/aura (FIX polish celah 3 + 6) — lihat drawArenaLabels.
     // Di title label disembunyikan (T3: DANGER ZONE / NEAR MISS / DRAIN
     // menabrak kotak info bawah); flipper + garis bahaya tetap terlihat.
+    // T2 fix pass #7: label DRAIN SAJA tetap digambar di title supaya kotak
+    // DRAIN tidak kelihatan kosong — pil + teks yang sama dengan gameplay.
     if (!isTitle) drawArenaLabels(game);
+    else drawDrainLabel(game);
     // Partikel + teks melayang.
     for (const p of game.particles.parts) {
       if (!p.active) continue;
